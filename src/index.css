@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+@theme {
+  --color-campo-50: #f0fdf4;
+  --color-campo-100: #dcfce7;
+  --color-campo-700: #15803d;
+  --color-campo-800: #166534;
+  --color-campo-900: #14532d;
+}
+
+html, body, #root { height: 100%; }
+body {
+  @apply bg-white text-neutral-950 antialiased;
+  font-size: 18px;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+/* Evita zoom automático en iOS al enfocar inputs */
+input, select, textarea { font-size: 18px; }
+button { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+
+@utility input {
+  @apply w-full min-h-14 rounded-xl border-2 border-neutral-800 bg-white px-4 text-lg text-neutral-950 placeholder:text-neutral-500 placeholder:normal-case placeholder:font-normal focus:outline-none focus:ring-4 focus:ring-yellow-400;
+}
+@utility label { @apply mb-1 block text-base font-bold text-neutral-900; }
+@utility btn {
+  @apply inline-flex min-h-14 items-center justify-center gap-2 rounded-xl px-5 text-lg font-bold active:scale-[0.98] disabled:opacity-50;
+}
+@utility btn-primary { @apply btn bg-campo-900 text-white; }
+@utility btn-secondary { @apply btn border-2 border-neutral-900 bg-white text-neutral-950; }
+@utility btn-danger { @apply btn bg-red-700 text-white; }
+@utility card { @apply rounded-2xl border-2 border-neutral-900 bg-white p-4; }
+@utility safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+@utility safe-top { padding-top: env(safe-area-inset-top); }

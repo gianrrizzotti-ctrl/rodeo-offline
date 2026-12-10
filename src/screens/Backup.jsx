@@ -6,6 +6,7 @@ import { exportJSON, importJSON, exportAnimalsCSV, exportEventosCSV } from '../l
 import { Header } from '../components/ui';
 import { useToast } from '../components/Toast';
 import { fmtDate } from '../lib/format';
+import { InstallCard } from '../components/Install';
 
 export default function Backup() {
   const toast = useToast();
@@ -40,6 +41,7 @@ export default function Backup() {
     <>
       <Header title="Copia de seguridad" />
       <div className="space-y-5 p-4 pb-8">
+        <InstallCard />
         <section className="card flex items-center gap-4">
           <Database size={40} className="shrink-0 text-campo-900" />
           <div>

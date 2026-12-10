@@ -5,6 +5,7 @@ import { db, ESTADOS } from '../db';
 import { navigate } from '../router';
 import { Header, EstadoBadge, Empty } from '../components/ui';
 import { edad } from '../lib/format';
+import { InstallBanner } from '../components/Install';
 
 export default function AnimalsList() {
   const [q, setQ] = useState(() => sessionStorage.getItem('q') || '');
@@ -39,6 +40,7 @@ export default function AnimalsList() {
   return (
     <>
       <Header title="Mi Rodeo" />
+      <InstallBanner />
       <div className="sticky top-16 z-10 space-y-2 border-b-2 border-neutral-900 bg-white p-3">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-700" size={28} />

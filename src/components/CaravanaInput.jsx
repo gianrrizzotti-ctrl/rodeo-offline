@@ -6,7 +6,7 @@ import { db } from '../db';
  * Input con autocompletado de caravanas existentes. Acepta también texto libre
  * (ej. un toro de inseminación o una madre que no está cargada).
  */
-export function CaravanaInput({ value, onChange, categorias, exclude, placeholder }) {
+export function CaravanaInput({ value, onChange, categorias, exclude, placeholder, strict = false, inputClass = "", autoFocus, inputRef, onEnter }) {
   const [open, setOpen] = useState(false);
   const animals = useLiveQuery(() => db.animals.toArray(), []) || [];
   const q = (value || '').trim().toUpperCase();
@@ -25,7 +25,11 @@ export function CaravanaInput({ value, onChange, categorias, exclude, placeholde
   return (
     <div className="relative">
       <input
-        className="input uppercase"
+        ref={inputRef}
+        autoFocus={autoFocus}
+        className={`input uppercase ${inputClass}`}
+        onKeyDown={(e) => { if (e.key === 'Enter' && onEnter) { e.preventDefault(); onEnter(); } }}
+        enterKeyHint="next"
         value={value}
         placeholder={placeholder}
         onChange={(e) => { onChange(e.target.value); setOpen(true); }}
@@ -34,9 +38,10 @@ export function CaravanaInput({ value, onChange, categorias, exclude, placeholde
         autoComplete="off"
         inputMode="text"
       />
+      {strict && !q && <p className="mt-1 text-sm">&nbsp;</p>}
       {q && (
-        <p className={`mt-1 text-sm font-semibold ${exacta ? 'text-campo-800' : 'text-neutral-700'}`}>
-          {exacta ? `✓ Vinculado a ${exacta.caravana}${exacta.nombre ? ` (${exacta.nombre})` : ''}` : 'Texto libre (no está cargado en el rodeo)'}
+        <p className={`mt-1 text-sm font-semibold ${exacta ? 'text-campo-800' : strict ? 'text-red-700' : 'text-neutral-700'}`}>
+          {exacta ? `✓ ${strict ? '' : 'Vinculado a '}${exacta.caravana}${exacta.nombre ? ` (${exacta.nombre})` : ''}${strict && exacta.categoria ? ` · ${exacta.categoria}` : ''}` : strict ? 'No existe esa caravana' : 'Texto libre (no está cargado en el rodeo)'}
         </p>
       )}
       {open && sugerencias.length > 0 && !exacta && (

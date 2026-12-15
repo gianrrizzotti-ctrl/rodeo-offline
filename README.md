@@ -51,6 +51,11 @@ src/
 |---|---|
 | `animals` | `id`, `caravana` (única), `nombre`, `categoria`, `raza`, `nacimiento`, `madre`, `padre`, `estado` (Activo/Vendido/Muerto), `fechaBaja`, `observaciones` |
 | `eventos` | `id`, `animalId`, `fecha`, `tipo`, `producto`, `dosis`, `notas`, `loteId` (agrupa aplicaciones por lote) |
+| `repro` | `id`, `animalId`, `fecha`, `tipo` (Servicio / Tacto / Parto) y según el tipo: `metodo`, `toro`, `resultado`, `meses`, `sexo`, `criaId`, `pesoNacer`, `dificil`, `muerta` |
+| `pesajes` | `id`, `animalId`, `fecha`, `peso` (kg) |
+
+El estado reproductivo (Preñada / Vacía / Sin tacto) no se guarda: se calcula del último tacto y los partos posteriores
+(`src/lib/repro.js`). Un parto deja a la hembra "Sin tacto" hasta el próximo tacto.
 
 `madre`/`padre` guardan el número de caravana: si coincide con un animal cargado se vincula (y aparece como hijo
 en su ficha); si no, queda como texto libre (ej. pajuela de inseminación). Al cambiar una caravana, se actualizan

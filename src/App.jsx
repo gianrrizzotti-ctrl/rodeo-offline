@@ -9,6 +9,10 @@ import AnimalDetail from './screens/AnimalDetail';
 import EventForm from './screens/EventForm';
 import EventHistory from './screens/EventHistory';
 import Backup from './screens/Backup';
+import Cargar from './screens/Cargar';
+import Manga from './screens/Manga';
+import ReproForm from './screens/ReproForm';
+import Reproduccion from './screens/Reproduccion';
 
 function Screen({ route }) {
   const [a, b, c] = route.parts;
@@ -16,6 +20,10 @@ function Screen({ route }) {
   if (a === 'animal' && b && c === 'editar') return <AnimalForm key={`e${b}`} id={Number(b)} query={route.query} />;
   if (a === 'animal' && b) return <AnimalDetail key={b} id={Number(b)} />;
   if (a === 'vacunar') return <EventForm key={route.query.animal || 'lote'} query={route.query} />;
+  if (a === 'cargar') return <Cargar />;
+  if (a === 'manga' && (b === 'tacto' || b === 'pesaje')) return <Manga key={b + (route.query.animal || '')} modo={b} query={route.query} />;
+  if (a === 'servicio' || a === 'parto') return <ReproForm key={a + (route.query.animal || '')} tipo={a} query={route.query} />;
+  if (a === 'reproduccion') return <Reproduccion />;
   if (a === 'historial') return <EventHistory />;
   if (a === 'respaldo') return <Backup />;
   return <AnimalsList />;

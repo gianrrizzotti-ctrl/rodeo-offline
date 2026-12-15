@@ -10,6 +10,14 @@ db.version(1).stores({
   eventos: '++id, animalId, fecha, producto, tipo, loteId, [animalId+fecha]',
 });
 
+// Esquema v2: reproducción (servicio / tacto / parto) y pesajes
+db.version(2).stores({
+  animals: '++id, &caravana, estado, categoria, madre, padre, createdAt',
+  eventos: '++id, animalId, fecha, producto, tipo, loteId, [animalId+fecha]',
+  repro: '++id, animalId, fecha, tipo, [animalId+fecha]',
+  pesajes: '++id, animalId, fecha, [animalId+fecha]',
+});
+
 export const CATEGORIAS = ['Vaca', 'Toro', 'Vaquillona', 'Novillo', 'Ternero', 'Ternera'];
 export const ESTADOS = ['Activo', 'Vendido', 'Muerto'];
 export const TIPOS_EVENTO = ['Vacuna', 'Tratamiento', 'Desparasitación', 'Otro'];
@@ -76,3 +84,53 @@ export async function requestPersistence() {
     if (navigator.storage?.persist && !(await navigator.storage.persisted())) await navigator.storage.persist();
   } catch { /* noop */ }
 }
+
+// ───────────── Reproducción ─────────────
+export const HEMBRAS = ['Vaca', 'Vaquillona', 'Ternera'];
+export const HEMBRAS_ADULTAS = ['Vaca', 'Vaquillona'];
+
+/** tipo: 'Servicio' | 'Tacto'. Campos extra según el tipo (metodo, toro, resultado, meses). */
+export async function addRepro(rec) {
+  return db.repro.add({ ...rec, notas: rec.notas?.trim() || '', createdAt: new Date().toISOString() });
+}
+
+/**
+ * Registra un parto. Si viene caravana de la cría (y no nació muerta) la da de alta
+ * con madre y padre. Una vaquillona que pare pasa a Vaca.
+ */
+export async function addParto({ madreId, fecha, sexo, criaCaravana, padre, pesoNacer, dificil, muerta, notas }) {
+  return db.transaction('rw', db.animals, db.repro, db.pesajes, async () => {
+    const madre = await db.animals.get(madreId);
+    if (!madre) throw new Error('No se encontró la madre.');
+    let criaId = null;
+    const car = normCaravana(criaCaravana);
+    if (car && !muerta) {
+      criaId = await saveAnimal({
+        caravana: car,
+        categoria: sexo === 'Macho' ? 'Ternero' : 'Ternera',
+        raza: madre.raza,
+        nacimiento: fecha,
+        madre: madre.caravana,
+        padre,
+      });
+    }
+    const id = await db.repro.add({
+      animalId: madreId, fecha, tipo: 'Parto', sexo, criaId, criaCaravana: car, padre: normCaravana(padre),
+      pesoNacer: pesoNacer ? Number(pesoNacer) : null, dificil: !!dificil, muerta: !!muerta,
+      notas: notas?.trim() || '', createdAt: new Date().toISOString(),
+    });
+    if (criaId && pesoNacer) await db.pesajes.add({ animalId: criaId, fecha, peso: Number(pesoNacer), notas: 'Al nacer', createdAt: new Date().toISOString() });
+    if (madre.categoria === 'Vaquillona') await db.animals.update(madreId, { categoria: 'Vaca', updatedAt: new Date().toISOString() });
+    return { id, criaId };
+  });
+}
+
+export const deleteRepro = (id) => db.repro.delete(id);
+
+// ───────────── Pesajes ─────────────
+export async function addPesaje({ animalId, fecha, peso, notas }) {
+  const kg = Number(String(peso).replace(',', '.'));
+  if (!kg || kg <= 0) throw new Error('Ingresá un peso válido.');
+  return db.pesajes.add({ animalId, fecha, peso: kg, notas: notas?.trim() || '', createdAt: new Date().toISOString() });
+}
+export const deletePesaje = (id) => db.pesajes.delete(id);

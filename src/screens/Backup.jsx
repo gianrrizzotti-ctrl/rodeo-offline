@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Download, Upload, FileSpreadsheet, ShieldCheck, AlertTriangle, Database } from 'lucide-react';
 import { db } from '../db';
-import { exportJSON, importJSON, exportAnimalsCSV, exportEventosCSV } from '../lib/backup';
+import { exportJSON, importJSON, exportAnimalsCSV, exportEventosCSV, exportReproCSV, exportPesajesCSV } from '../lib/backup';
 import { Header } from '../components/ui';
 import { useToast } from '../components/Toast';
 import { fmtDate } from '../lib/format';
@@ -13,7 +13,7 @@ export default function Backup() {
   const fileRef = useRef();
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState(() => localStorage.getItem('lastBackup'));
-  const stats = useLiveQuery(async () => ({ animals: await db.animals.count(), eventos: await db.eventos.count() }), []);
+  const stats = useLiveQuery(async () => ({ animals: await db.animals.count(), eventos: (await db.eventos.count()) + (await db.repro.count()) + (await db.pesajes.count()) }), []);
 
   const run = (fn) => async (...args) => {
     setBusy(true);
@@ -23,7 +23,7 @@ export default function Backup() {
   const onExport = run(async () => {
     const r = await exportJSON();
     setLast(localStorage.getItem('lastBackup'));
-    toast(`Copia creada: ${r.animals} animales, ${r.eventos} eventos`);
+    toast(`Copia creada: ${r.animals} animales`);
   });
 
   const onImport = run(async (e) => {
@@ -32,7 +32,7 @@ export default function Backup() {
     if (!file) return;
     if (!confirm('Restaurar REEMPLAZA todos los datos actuales de este teléfono por los del archivo. ¿Continuar?')) return;
     const r = await importJSON(file);
-    toast(`Restaurado: ${r.animals} animales, ${r.eventos} eventos`);
+    toast(`Restaurado: ${r.animals} animales`);
   });
 
   const diasDesde = last ? Math.floor((Date.now() - new Date(last)) / 86400000) : null;
@@ -45,7 +45,7 @@ export default function Backup() {
         <section className="card flex items-center gap-4">
           <Database size={40} className="shrink-0 text-campo-900" />
           <div>
-            <div className="text-lg font-black">{stats?.animals ?? '…'} animales · {stats?.eventos ?? '…'} eventos</div>
+            <div className="text-lg font-black">{stats?.animals ?? '…'} animales · {stats?.eventos ?? '…'} registros</div>
             <div className={`text-base font-semibold ${diasDesde === null || diasDesde > 14 ? 'text-red-700' : 'text-campo-800'}`}>
               {last ? `Última copia: ${fmtDate(last)}${diasDesde > 0 ? ` (hace ${diasDesde} días)` : ' (hoy)'}` : 'Nunca hiciste una copia'}
             </div>
@@ -75,6 +75,12 @@ export default function Backup() {
           </button>
           <button className="btn-secondary w-full" onClick={run(async () => toast(`${await exportEventosCSV()} eventos exportados`))} disabled={busy}>
             <FileSpreadsheet size={24} /> Planilla sanitaria
+          </button>
+          <button className="btn-secondary w-full" onClick={run(async () => toast(`${await exportReproCSV()} registros exportados`))} disabled={busy}>
+            <FileSpreadsheet size={24} /> Planilla reproductiva
+          </button>
+          <button className="btn-secondary w-full" onClick={run(async () => toast(`${await exportPesajesCSV()} pesajes exportados`))} disabled={busy}>
+            <FileSpreadsheet size={24} /> Planilla de pesajes
           </button>
         </section>
 

@@ -61,7 +61,7 @@ export default function EventForm({ query }) {
 
   return (
     <>
-      <Header title="Vacunar / Tratar" back={desdeFicha ? `/animal/${desdeFicha}` : undefined} />
+      <Header title="Vacunar / Tratar" back={desdeFicha ? `/animal/${desdeFicha}` : '/cargar'} />
       <form onSubmit={submit} className="space-y-5 p-4 pb-8">
         <div className="grid grid-cols-2 gap-2">
           {[['individual', 'Individual', User], ['lote', 'Por lote', Users]].map(([v, l, Icon]) => (

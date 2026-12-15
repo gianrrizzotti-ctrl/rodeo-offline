@@ -1,4 +1,4 @@
-import { ArrowLeft, Beef, Syringe, ClipboardList, HardDriveDownload } from 'lucide-react';
+import { ArrowLeft, Beef, PlusCircle, ClipboardList, HardDriveDownload } from 'lucide-react';
 import { goBack, navigate } from '../router';
 import { estadoColor } from '../lib/format';
 
@@ -19,8 +19,8 @@ export function Header({ title, back, right }) {
 }
 
 const TABS = [
-  { to: '/', match: (p) => p === '/' || p.startsWith('/animal'), label: 'Rodeo', Icon: Beef },
-  { to: '/vacunar', match: (p) => p.startsWith('/vacunar'), label: 'Vacunar', Icon: Syringe },
+  { to: '/', match: (p) => p === '/' || p.startsWith('/animal') || p.startsWith('/reproduccion'), label: 'Rodeo', Icon: Beef },
+  { to: '/cargar', match: (p) => /^\/(cargar|vacunar|manga|servicio|parto)/.test(p), label: 'Cargar', Icon: PlusCircle },
   { to: '/historial', match: (p) => p.startsWith('/historial'), label: 'Historial', Icon: ClipboardList },
   { to: '/respaldo', match: (p) => p.startsWith('/respaldo'), label: 'Respaldo', Icon: HardDriveDownload },
 ];

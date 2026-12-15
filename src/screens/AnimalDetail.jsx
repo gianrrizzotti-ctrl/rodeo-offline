@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Pencil, Syringe, Baby, Trash2, Users, CalendarDays, Plus } from 'lucide-react';
-import { db, setEstado, deleteEvento } from '../db';
+import { Pencil, Syringe, Baby, Trash2, Users, CalendarDays, Plus, Scale, HeartPulse, Heart } from 'lucide-react';
+import { db, setEstado, deleteEvento, deleteRepro, deletePesaje, HEMBRAS } from '../db';
 import { navigate } from '../router';
 import { Header, EstadoBadge, Empty } from '../components/ui';
 import { useToast } from '../components/Toast';
 import { fmtDate, edad, today } from '../lib/format';
+import { estadoRepro, resumenPeso, reproColor, fmtKg, fmtGdp, diasEntre } from '../lib/repro';
 
 function Pariente({ rol, caravana, animal }) {
   if (!caravana) return (
@@ -33,23 +34,31 @@ export default function AnimalDetail({ id }) {
   const data = useLiveQuery(async () => {
     const a = await db.animals.get(id);
     if (!a) return { a: null };
-    const [madre, padre, hijosM, hijosP, eventos] = await Promise.all([
+    const [madre, padre, hijosM, hijosP, eventos, repro, pesajes] = await Promise.all([
       a.madre ? db.animals.where('caravana').equals(a.madre).first() : null,
       a.padre ? db.animals.where('caravana').equals(a.padre).first() : null,
       db.animals.where('madre').equals(a.caravana).toArray(),
       db.animals.where('padre').equals(a.caravana).toArray(),
       db.eventos.where('animalId').equals(id).toArray(),
+      db.repro.where('animalId').equals(id).toArray(),
+      db.pesajes.where('animalId').equals(id).toArray(),
     ]);
+    const asc = (x, y) => x.fecha.localeCompare(y.fecha) || x.id - y.id;
+    repro.sort(asc); pesajes.sort(asc);
     const hijos = [...new Map([...hijosM, ...hijosP].map((h) => [h.id, h])).values()].sort((x, y) => (y.nacimiento || '').localeCompare(x.nacimiento || ''));
     eventos.sort((x, y) => y.fecha.localeCompare(x.fecha) || y.id - x.id);
-    return { a, madre, padre, hijos, eventos };
+    return { a, madre, padre, hijos, eventos, repro, pesajes };
   }, [id]);
 
   if (!data) return <Header title="Cargando…" back="/" />;
-  const { a, madre, padre, hijos, eventos } = data;
+  const { a, madre, padre, hijos, eventos, repro, pesajes } = data;
   if (!a) return (<><Header title="No encontrado" back="/" /><Empty title="El animal no existe" /></>);
 
-  const esHembra = ['Vaca', 'Vaquillona', 'Ternera'].includes(a.categoria);
+  const esHembra = HEMBRAS.includes(a.categoria);
+  const esAdulta = ['Vaca', 'Vaquillona'].includes(a.categoria);
+  const rep = estadoRepro(repro);
+  const peso = resumenPeso(pesajes);
+  const borrar = async (texto, fn) => { if (confirm(`¿Borrar ${texto}?`)) { await fn(); toast('Registro borrado'); } };
 
   async function confirmarBaja() {
     await setEstado(id, baja.estado, baja.fecha);
@@ -60,6 +69,9 @@ export default function AnimalDetail({ id }) {
   const datos = [
     ['Categoría', a.categoria], ['Raza', a.raza],
     ['Nacimiento', a.nacimiento && `${fmtDate(a.nacimiento)}`], ['Edad', edad(a.nacimiento)],
+    ['Peso actual', peso && fmtKg(peso.actual)], ['Aumento diario', peso?.gdpTotal != null && fmtGdp(peso.gdpTotal)],
+    (esAdulta || repro.length > 0) && ['Reproducción', <span className={`rounded-md px-2 py-0.5 text-base font-bold ${reproColor[rep.estado]}`}>{rep.estado}</span>],
+    rep.partoEstimado && ['Parto estimado', fmtDate(rep.partoEstimado)],
     a.estado !== 'Activo' && [a.estado === 'Vendido' ? 'Fecha venta' : 'Fecha muerte', fmtDate(a.fechaBaja)],
   ].filter(Boolean);
 
@@ -95,14 +107,71 @@ export default function AnimalDetail({ id }) {
           {a.observaciones && <p className="mt-3 whitespace-pre-wrap rounded-xl bg-yellow-100 p-3 text-base">{a.observaciones}</p>}
         </section>
 
-        <div className="grid grid-cols-2 gap-3">
-          <button className="btn-primary" onClick={() => navigate(`/vacunar?animal=${id}`)}><Syringe size={24} /> Vacunar</button>
-          {esHembra ? (
-            <button className="btn-secondary" onClick={() => navigate(`/animal/nuevo?madre=${encodeURIComponent(a.caravana)}`)}><Baby size={24} /> Cría</button>
-          ) : (
-            <button className="btn-secondary" onClick={() => navigate(`/animal/${id}/editar`)}><Pencil size={22} /> Editar</button>
-          )}
-        </div>
+        {a.estado === 'Activo' && (
+          <div className="grid grid-cols-2 gap-3">
+            <button className="btn-primary" onClick={() => navigate(`/vacunar?animal=${id}`)}><Syringe size={24} /> Vacunar</button>
+            <button className="btn-primary" onClick={() => navigate(`/manga/pesaje?animal=${id}`)}><Scale size={24} /> Pesar</button>
+            {esHembra && <button className="btn-secondary" onClick={() => navigate(`/manga/tacto?animal=${id}`)}><HeartPulse size={24} /> Tacto</button>}
+            {esHembra && <button className="btn-secondary" onClick={() => navigate(`/servicio?animal=${id}`)}><Heart size={24} /> Servicio</button>}
+            {esHembra && <button className="btn-secondary col-span-2" onClick={() => navigate(`/parto?animal=${id}`)}><Baby size={24} /> Parto</button>}
+          </div>
+        )}
+
+        {/* Reproducción */}
+        {(esHembra || repro.length > 0) && (
+          <section>
+            <h2 className="mb-2 flex items-center gap-2 text-xl font-black"><HeartPulse size={24} /> Reproducción</h2>
+            {rep.partos > 0 && <p className="mb-2 text-base font-semibold">{rep.partos} {rep.partos === 1 ? 'parto registrado' : 'partos registrados'}</p>}
+            {repro.length ? (
+              <ul className="space-y-2">
+                {[...repro].reverse().map((r) => (
+                  <li key={r.id} className="flex items-start justify-between gap-2 rounded-xl border-2 border-neutral-900 p-3">
+                    <div>
+                      <div className="text-sm font-bold text-neutral-700">{fmtDate(r.fecha)} · {r.tipo}</div>
+                      {r.tipo === 'Tacto' && <div className={`text-lg font-black ${r.resultado === 'Preñada' ? 'text-campo-800' : 'text-red-700'}`}>{r.resultado}{r.meses ? ` · ${r.meses} meses` : ''}</div>}
+                      {r.tipo === 'Servicio' && <div className="text-lg font-black">{r.metodo === 'IA' ? 'Inseminación' : 'Toro'}: {r.toro}</div>}
+                      {r.tipo === 'Parto' && (
+                        <div className="text-lg font-black">
+                          {r.muerta ? 'Nació muerta' : r.criaId ? <button className="underline" onClick={() => navigate(`/animal/${r.criaId}`)}>{r.criaCaravana}</button> : 'Cría sin caravana'}
+                          <span className="font-semibold"> · {r.sexo}{r.pesoNacer ? ` · ${fmtKg(r.pesoNacer)}` : ''}{r.dificil ? ' · difícil' : ''}</span>
+                        </div>
+                      )}
+                      {r.notas && <div className="text-base text-neutral-700">{r.notas}</div>}
+                    </div>
+                    <button onClick={() => borrar(`el ${r.tipo.toLowerCase()} del ${fmtDate(r.fecha)}`, () => deleteRepro(r.id))} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-red-700 active:bg-red-100" aria-label="Borrar"><Trash2 size={22} /></button>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="rounded-xl border-2 border-dashed border-neutral-400 p-4 text-neutral-600">Sin servicios, tactos ni partos.</p>}
+          </section>
+        )}
+
+        {/* Peso */}
+        <section>
+          <h2 className="mb-2 flex items-center gap-2 text-xl font-black"><Scale size={24} /> Pesajes</h2>
+          {pesajes.length ? (
+            <div className="overflow-hidden rounded-xl border-2 border-neutral-900">
+              <table className="w-full text-left text-base">
+                <thead className="bg-neutral-100 text-sm"><tr><th className="px-3 py-2">Fecha</th><th className="px-2 py-2">Peso</th><th className="px-2 py-2">Aumento diario</th><th /></tr></thead>
+                <tbody className="divide-y divide-neutral-300">
+                  {[...pesajes].reverse().map((p, i, arr) => {
+                    const prev = arr[i + 1];
+                    const dias = prev ? diasEntre(prev.fecha, p.fecha) : 0;
+                    const gdp = prev && dias > 0 ? (p.peso - prev.peso) / dias : null;
+                    return (
+                      <tr key={p.id}>
+                        <td className="px-3 py-2">{fmtDate(p.fecha)}</td>
+                        <td className="px-2 py-2 font-black">{fmtKg(p.peso)}</td>
+                        <td className={`px-2 py-2 font-semibold ${gdp != null && gdp < 0 ? 'text-red-700' : ''}`}>{gdp != null ? fmtGdp(gdp) : '—'}</td>
+                        <td className="w-11"><button onClick={() => borrar(`el pesaje del ${fmtDate(p.fecha)}`, () => deletePesaje(p.id))} className="flex h-11 w-11 items-center justify-center text-red-700" aria-label="Borrar"><Trash2 size={20} /></button></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : <p className="rounded-xl border-2 border-dashed border-neutral-400 p-4 text-neutral-600">Sin pesajes.</p>}
+        </section>
 
         {/* Genealogía */}
         <section>

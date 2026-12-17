@@ -13,6 +13,7 @@ export default function AnimalsList() {
   const [estado, setEstado] = useState(() => sessionStorage.getItem('estado') ?? 'Activo');
   const [cat, setCat] = useState(() => sessionStorage.getItem('cat') || '');
   const [rep, setRep] = useState(() => sessionStorage.getItem('rep') || '');
+  const campo = useLiveQuery(async () => (await db.ajustes.get('perfil'))?.valor?.campo, []);
   const data = useLiveQuery(async () => {
     const [animals, repro, pesajes] = await Promise.all([db.animals.toArray(), db.repro.toArray(), db.pesajes.toArray()]);
     const r = porAnimal(repro), p = porAnimal(pesajes);
@@ -62,7 +63,7 @@ export default function AnimalsList() {
 
   return (
     <>
-      <Header title="Mi Rodeo" />
+      <Header title={campo || 'Mi Rodeo'} />
       <InstallBanner />
       <div className="sticky top-16 z-10 space-y-2 border-b-2 border-neutral-900 bg-white p-3">
         <div className="relative">

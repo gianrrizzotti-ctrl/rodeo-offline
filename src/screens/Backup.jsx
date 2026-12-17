@@ -7,12 +7,16 @@ import { Header } from '../components/ui';
 import { useToast } from '../components/Toast';
 import { fmtDate } from '../lib/format';
 import { InstallCard } from '../components/Install';
+import { PerfilForm } from './Perfil';
+import { Pencil, MapPin, Phone, IdCard } from 'lucide-react';
 
 export default function Backup() {
   const toast = useToast();
   const fileRef = useRef();
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState(() => localStorage.getItem('lastBackup'));
+  const perfil = useLiveQuery(async () => (await db.ajustes.get('perfil'))?.valor, []);
+  const [editando, setEditando] = useState(false);
   const stats = useLiveQuery(async () => ({ animals: await db.animals.count(), eventos: (await db.eventos.count()) + (await db.repro.count()) + (await db.pesajes.count()) }), []);
 
   const run = (fn) => async (...args) => {
@@ -39,9 +43,27 @@ export default function Backup() {
 
   return (
     <>
-      <Header title="Copia de seguridad" />
+      <Header title="Mi campo" />
       <div className="space-y-5 p-4 pb-8">
+        <section className="card">
+          {editando ? (
+            <PerfilForm onSaved={() => { setEditando(false); toast('Datos del campo guardados'); }} />
+          ) : perfil && (
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 space-y-1">
+                <div className="text-2xl font-black leading-tight">{perfil.campo}</div>
+                <div className="text-lg font-semibold">{perfil.nombre}</div>
+                {(perfil.renspa || perfil.cuit) && <div className="flex items-center gap-1 text-base"><IdCard size={18} /> {[perfil.renspa && `RENSPA ${perfil.renspa}`, perfil.cuit && `CUIT ${perfil.cuit}`].filter(Boolean).join(' · ')}</div>}
+                {(perfil.localidad || perfil.provincia) && <div className="flex items-center gap-1 text-base"><MapPin size={18} /> {[perfil.localidad, perfil.provincia].filter(Boolean).join(', ')}</div>}
+                {perfil.telefono && <div className="flex items-center gap-1 text-base"><Phone size={18} /> {perfil.telefono}</div>}
+              </div>
+              <button onClick={() => setEditando(true)} className="flex h-12 shrink-0 items-center gap-1 rounded-xl border-2 border-neutral-900 px-3 font-bold"><Pencil size={20} /> Editar</button>
+            </div>
+          )}
+        </section>
+
         <InstallCard />
+        <h2 className="flex items-center gap-2 pt-2 text-xl font-black"><ShieldCheck size={24} /> Copia de seguridad</h2>
         <section className="card flex items-center gap-4">
           <Database size={40} className="shrink-0 text-campo-900" />
           <div>
@@ -53,7 +75,7 @@ export default function Backup() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="flex items-center gap-2 text-xl font-black"><ShieldCheck size={24} /> Copia completa (.json)</h2>
+          <h3 className="text-lg font-black">Copia completa (.json)</h3>
           <p className="text-neutral-800">Guarda todo en un archivo. Mandalo por WhatsApp, mail o guardalo en Drive para restaurarlo si cambiás de teléfono.</p>
           <button className="btn-primary w-full min-h-16 text-xl" onClick={onExport} disabled={busy}>
             <Download size={26} /> Exportar copia

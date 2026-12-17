@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "icons": "node scripts/make-icons.mjs",
-    "deploy": "npm run build && node scripts/deploy.mjs"
+    "deploy": "npm run build && netlify deploy --prod --dir dist --site 77853475-38ba-4119-8bec-ba499f8ce754",
+    "deploy:aviso-github": "npm run build && node scripts/deploy.mjs"
   },
   "dependencies": {
     "dexie": "^4.4.7",
@@ -20,6 +21,7 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.3.1",
+    "netlify-cli": "^27.29.0",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.2",
     "vite-plugin-pwa": "^2.0.0"

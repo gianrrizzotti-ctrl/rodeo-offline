@@ -13,6 +13,10 @@ import Cargar from './screens/Cargar';
 import Manga from './screens/Manga';
 import ReproForm from './screens/ReproForm';
 import Reproduccion from './screens/Reproduccion';
+import { Bienvenida } from './screens/Perfil';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from './db';
+import { MovedNotice } from './components/Moved';
 
 function Screen({ route }) {
   const [a, b, c] = route.parts;
@@ -42,6 +46,11 @@ function useOnline() {
 export default function App() {
   const route = useRoute();
   const online = useOnline();
+  // undefined = cargando, null = sin registrar
+  const perfil = useLiveQuery(async () => (await db.ajustes.get('perfil')) ?? null, []);
+  if (MovedNotice.active) return <ToastProvider><MovedNotice /></ToastProvider>;
+  if (perfil === undefined) return null;
+  if (perfil === null) return <ToastProvider><Bienvenida /></ToastProvider>;
   return (
     <ToastProvider>
       <div className="mx-auto min-h-full max-w-xl pb-[calc(84px+env(safe-area-inset-bottom))]">

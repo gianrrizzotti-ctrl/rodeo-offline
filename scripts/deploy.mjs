@@ -1,4 +1,5 @@
-// Publica dist/ en la rama gh-pages (GitHub Pages) sin depender de GitHub Actions.
+// Publica dist/ en la rama gh-pages (dirección vieja de GitHub Pages).
+// Ahí la app sólo muestra el aviso de mudanza (ver src/config.js).
 import { execSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 

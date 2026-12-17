@@ -18,6 +18,11 @@ db.version(2).stores({
   pesajes: '++id, animalId, fecha, [animalId+fecha]',
 });
 
+// Esquema v3: ajustes (perfil del dueño y del campo), clave/valor
+db.version(3).stores({
+  ajustes: '&clave',
+});
+
 export const CATEGORIAS = ['Vaca', 'Toro', 'Vaquillona', 'Novillo', 'Ternero', 'Ternera'];
 export const ESTADOS = ['Activo', 'Vendido', 'Muerto'];
 export const TIPOS_EVENTO = ['Vacuna', 'Tratamiento', 'Desparasitación', 'Otro'];
@@ -134,3 +139,19 @@ export async function addPesaje({ animalId, fecha, peso, notas }) {
   return db.pesajes.add({ animalId, fecha, peso: kg, notas: notas?.trim() || '', createdAt: new Date().toISOString() });
 }
 export const deletePesaje = (id) => db.pesajes.delete(id);
+
+// ───────────── Perfil del campo ─────────────
+export const PERFIL_VACIO = { nombre: '', campo: '', renspa: '', cuit: '', localidad: '', provincia: '', telefono: '' };
+
+export async function getPerfil() {
+  const r = await db.ajustes.get('perfil');
+  return r ? { ...PERFIL_VACIO, ...r.valor } : null;
+}
+
+export async function savePerfil(p) {
+  const valor = Object.fromEntries(Object.keys(PERFIL_VACIO).map((k) => [k, String(p[k] ?? '').trim()]));
+  if (!valor.nombre) throw new Error('Poné el nombre del dueño.');
+  if (!valor.campo) throw new Error('Poné el nombre del campo.');
+  await db.ajustes.put({ clave: 'perfil', valor, updatedAt: new Date().toISOString() });
+  return valor;
+}

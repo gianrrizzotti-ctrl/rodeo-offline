@@ -11,8 +11,11 @@ npm install
 npm run dev        # desarrollo (el Service Worker sólo se activa en build)
 npm run build      # genera dist/ con SW + manifest
 npm run preview    # prueba el build en http://localhost:4173
-npm run deploy     # compila y publica en GitHub Pages (rama gh-pages)
+npm run deploy     # compila y publica en Netlify (https://rodeo-campo.netlify.app)
 ```
+
+**Dirección oficial:** https://rodeo-campo.netlify.app — la vieja (`gianrrizzotti-ctrl.github.io/rodeo-offline`)
+sólo muestra un aviso de mudanza para bajar la copia y abrir la nueva (`npm run deploy:aviso-github`).
 
 ## Instalar en el celular
 
